@@ -4,38 +4,59 @@ import { db } from '@/lib/db';
 export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
 
-const PROXYCURL_KEY = process.env.PROXYCURL_API_KEY;
-const PC = 'https://nubela.co/proxycurl/api';
+const APOLLO_KEY  = process.env.APOLLO_API_KEY;
+const APOLLO_BASE = 'https://api.apollo.io/v1';
 
-async function pcGet(path: string, params: Record<string, string>) {
-  const url = new URL(`${PC}${path}`);
-  Object.entries(params).forEach(([k, v]) => url.searchParams.set(k, v));
-  const res = await fetch(url.toString(), {
-    headers: { Authorization: `Bearer ${PROXYCURL_KEY}` },
+// ── Apollo people/match ───────────────────────────────────────────────────
+async function matchPerson(params: {
+  firstName: string;
+  lastName: string;
+  email?: string | null;
+  organizationName?: string;
+}) {
+  const body: Record<string, string> = {
+    first_name: params.firstName,
+    last_name:  params.lastName,
+    reveal_personal_emails: 'false',
+  };
+  if (params.email)            body.email             = params.email;
+  if (params.organizationName) body.organization_name = params.organizationName;
+
+  const res = await fetch(`${APOLLO_BASE}/people/match`, {
+    method: 'POST',
+    headers: {
+      'Content-Type':  'application/json',
+      'Cache-Control': 'no-cache',
+      'X-Api-Key':     APOLLO_KEY!,
+    },
+    body: JSON.stringify(body),
   });
+
   if (!res.ok) return null;
-  return res.json();
+  const data = await res.json();
+  return data?.person ?? null;
 }
 
-function companyMatches(companyName: string, partnerName: string): boolean {
-  const c = companyName.toLowerCase();
+function companyMatches(apolloCompany: string, partnerName: string): boolean {
+  const a = apolloCompany.toLowerCase();
   const p = partnerName.toLowerCase();
-  const firstWord = p.split(/\s+/)[0].replace(/[^a-z]/g, '');
-  return c.includes(firstWord) || p.includes(c.split(/\s+/)[0].replace(/[^a-z]/g, ''));
+  const aFirst = a.split(/\s+/)[0].replace(/[^a-z]/g, '');
+  const pFirst = p.split(/\s+/)[0].replace(/[^a-z]/g, '');
+  return a.includes(pFirst) || p.includes(aFirst);
 }
 
-// Small delay to avoid hitting Proxycurl rate limits
+// Small delay between Apollo calls to stay within rate limits
 const delay = (ms: number) => new Promise(r => setTimeout(r, ms));
 
+// ── Route ─────────────────────────────────────────────────────────────────
 export async function POST(req: NextRequest) {
-  if (!PROXYCURL_KEY) {
+  if (!APOLLO_KEY) {
     return NextResponse.json(
-      { error: 'PROXYCURL_API_KEY is not set. Add it to your Vercel environment variables.' },
+      { error: 'APOLLO_API_KEY is not set.' },
       { status: 503 }
     );
   }
 
-  // Accept optional list of IDs; default to all partners with a contactName
   const body = await req.json().catch(() => ({}));
   const { ids, limit = 20 } = body as { ids?: string[]; limit?: number };
 
@@ -53,64 +74,51 @@ export async function POST(req: NextRequest) {
   let confirmed = 0, moved = 0, notFound = 0, errors = 0;
 
   for (const partner of partners) {
-    const parts = (partner.contactName as string).trim().split(/\s+/);
+    const parts     = (partner.contactName as string).trim().split(/\s+/);
     const firstName = parts[0];
-    const lastName = parts.slice(1).join(' ') || '';
+    const lastName  = parts.slice(1).join(' ') || '';
 
-    let linkedinUrl: string | null = null;
-
-    // Email resolve first
-    if (partner.contactEmail) {
-      const r = await pcGet('/linkedin/profile/resolve/email', { email: partner.contactEmail });
-      linkedinUrl = r?.url ?? null;
-    }
-
-    // Name + company fallback
-    if (!linkedinUrl) {
-      const r = await pcGet('/linkedin/profile/resolve', {
-        first_name: firstName,
-        last_name: lastName,
-        company_name: partner.name,
-        similarity_checks: 'include',
+    let person: any = null;
+    try {
+      person = await matchPerson({
+        firstName,
+        lastName,
+        email:            partner.contactEmail,
+        organizationName: partner.name,
       });
-      linkedinUrl = r?.url ?? null;
-    }
-
-    if (!linkedinUrl) {
-      await db.partner.update({
-        where: { id: partner.id },
-        data: { employmentCheckedAt: new Date(), employmentStatus: 'NOT_FOUND', employmentNote: 'LinkedIn profile not found.' },
-      });
-      results.push({ id: partner.id, name: partner.name, contact: partner.contactName as string, status: 'NOT_FOUND', note: 'LinkedIn profile not found.' });
-      notFound++;
-      await delay(200);
-      continue;
-    }
-
-    const profile = await pcGet('/v2/linkedin', { url: linkedinUrl, use_cache: 'if-present' });
-
-    if (!profile) {
-      await db.partner.update({
-        where: { id: partner.id },
-        data: { employmentCheckedAt: new Date(), employmentStatus: 'ERROR', employmentNote: 'Could not fetch LinkedIn profile.' },
-      });
-      results.push({ id: partner.id, name: partner.name, contact: partner.contactName as string, status: 'ERROR', note: 'Could not fetch profile.' });
+    } catch {
       errors++;
-      await delay(200);
+      results.push({ id: partner.id, name: partner.name, contact: partner.contactName as string, status: 'ERROR', note: 'Apollo request failed.' });
+      await delay(300);
       continue;
     }
 
-    const experiences: any[] = profile.experiences ?? [];
-    const current = experiences.find((e: any) => !e.ends_at);
-    const currentCompany: string = current?.company ?? '';
-    const currentTitle: string = current?.title ?? '';
+    if (!person) {
+      await db.partner.update({
+        where: { id: partner.id },
+        data: { employmentCheckedAt: new Date(), employmentStatus: 'NOT_FOUND', employmentNote: 'No matching person found in Apollo.' },
+      });
+      results.push({ id: partner.id, name: partner.name, contact: partner.contactName as string, status: 'NOT_FOUND', note: 'Not found in Apollo.' });
+      notFound++;
+      await delay(300);
+      continue;
+    }
+
+    const currentCompany: string =
+      person.organization?.name ??
+      (person.employment_history ?? []).find((e: any) => !e.end_date)?.organization_name ??
+      '';
+    const currentTitle: string =
+      person.title ??
+      (person.employment_history ?? []).find((e: any) => !e.end_date)?.title ??
+      '';
     const stillThere = currentCompany ? companyMatches(currentCompany, partner.name) : false;
 
     let status: string;
     let note: string;
 
     if (!currentCompany) {
-      status = 'NOT_FOUND'; note = 'No current employer listed on LinkedIn.'; notFound++;
+      status = 'NOT_FOUND'; note = 'Apollo profile found but no current employer listed.'; notFound++;
     } else if (stillThere) {
       status = 'CONFIRMED'; note = `Still at ${partner.name}${currentTitle ? ` as ${currentTitle}` : ''}.`; confirmed++;
     } else {
@@ -123,12 +131,8 @@ export async function POST(req: NextRequest) {
     });
 
     results.push({ id: partner.id, name: partner.name, contact: partner.contactName as string, status, note });
-    await delay(300); // ~3 req/sec to stay within Proxycurl rate limits
+    await delay(300); // ~3 req/sec — Apollo rate limit headroom
   }
 
-  return NextResponse.json({
-    checked: results.length,
-    confirmed, moved, notFound, errors,
-    results,
-  });
+  return NextResponse.json({ checked: results.length, confirmed, moved, notFound, errors, results });
 }
