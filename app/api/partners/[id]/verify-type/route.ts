@@ -54,7 +54,7 @@ Classify this entity.
 
     const ai = getAI();
     const message = await ai.messages.create({
-      model: 'claude-3-haiku-20240307',
+      model: 'claude-haiku-4-5-20251001',
       max_tokens: 256,
       system: SYSTEM_PROMPT,
       messages: [{ role: 'user', content: userPrompt }],

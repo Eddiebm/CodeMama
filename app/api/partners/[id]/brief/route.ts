@@ -115,7 +115,7 @@ Generate the full BD intelligence brief including deal profile.
 
     const ai = getAI();
     const message = await ai.messages.create({
-      model: 'claude-3-haiku-20240307',
+      model: 'claude-haiku-4-5-20251001',
       max_tokens: 900,
       system: SYSTEM_PROMPT,
       messages: [{ role: 'user', content: userPrompt }],
