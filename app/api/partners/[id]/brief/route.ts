@@ -54,7 +54,7 @@ Generate the BD intelligence brief for why COARE should be targeting this compan
 
     const ai = getAI();
     const message = await ai.messages.create({
-      model: 'claude-3-5-haiku-20241022',
+      model: 'claude-3-haiku-20240307',
       max_tokens: 512,
       system: SYSTEM_PROMPT,
       messages: [{ role: 'user', content: userPrompt }],

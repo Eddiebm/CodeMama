@@ -11,6 +11,7 @@ const NAV_LINKS = [
   { href: '/pipeline',  label: 'Pipeline'       },
   { href: '/news',      label: 'Intelligence'   },
   { href: '/drafts',    label: 'Drafts'         },
+  { href: '/reports',   label: 'Reports'        },
   { href: '/settings',  label: 'Settings'       },
 ];
 
