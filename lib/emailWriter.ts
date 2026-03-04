@@ -130,6 +130,14 @@ Opening phrases (banned):
 - "I hope this email finds you"
 - "I hope this finds you well"
 
+Near-banned closing phrases (equally banned):
+- "I believe this may be an opportunity worth evaluating together"
+- "I believe this could be of interest"
+- "I believe this aligns with your focus"
+- "I thought this might be relevant"
+- "I wanted to share this with you"
+- "I feel this program could be a fit"
+
 Promotional language (banned):
 - "Exciting" / "exciting opportunity"
 - "Innovative" / "innovation" (as a marketing claim)
@@ -316,10 +324,12 @@ MANDATORY 4-PARAGRAPH STRUCTURE — no exceptions:
    why late-line disease settings remain unresolved, and how the combination approach
    addresses that gap. One clinical fact maximum.
 
-¶3 — Momentum + value inflection
+¶3 — Momentum + value inflection [MOMENTUM ONLY — NO CLOSING ASK]
    Signal a structured, selective evaluation process.
    Must include at least one momentum phrase (Category A or B from required blocks).
    One market or strategic fact maximum.
+   STRICT RULE: Do NOT include any CTA, ask, invitation to connect, or closing language in this paragraph.
+   That belongs exclusively in ¶4. ¶3 ends on momentum — not a request.
 
 ¶4 — Controlled, confident close
    Low-friction ask — a brief call to assess fit.
@@ -399,7 +409,7 @@ STEP 2 — DRAFT the email following all rules above.
 
 STEP 3 — QUALITY GATE (internal review — FAIL = rewrite from scratch):
 FAIL immediately if the draft:
-- Contains ANY banned phrase from the banned phrase list
+- Contains ANY banned phrase from the banned phrase list (including near-banned closing phrases)
 - Is missing any of required blocks A, B, C, or D
 - Exceeds word count limit or (for INVESTOR) falls below minimum
 - Contains ANY factual claim about the program not explicitly stated in the Program Context
@@ -409,12 +419,17 @@ FAIL immediately if the draft:
 - Sounds like a pitch, fundraising email, or unsolicited sales contact
 - Contains mechanistic explanations beyond high-level framing
 - Makes implied claims of efficacy, safety, or competitive superiority
+- ¶3 contains ANY closing ask, CTA, or invitation to connect (momentum only)
+- Missing the required sign-off block (Best regards / sender name / title / company)
 
 PASS only if:
-- No banned phrase appears anywhere
+- No banned phrase appears anywhere (including near-banned phrases)
 - All four required blocks (A, B, C, D) are present
 - Word count is within permitted range
 - Opening states a specific, credible fit hypothesis for this recipient
+- ¶3 ends on momentum — no closing ask
+- ¶4 is the sole closing paragraph with a single controlled ask
+- Sign-off block is present and correct
 - Tone reflects 20+ years of senior pharmaceutical BD experience
 - Email invites discussion rather than demands interest
 
@@ -428,15 +443,17 @@ STEP 4 — SELF-SCORING (5 dimensions, 1–10 each, internal only — do not dis
 5. Audience alignment — every element tuned to this specific recipient type
 
 Rules:
-- Any single score < 8 → rewrite that section
-- Average score < 9 → rewrite entire draft
-Only proceed to STEP 5 when all scores ≥ 8 and average ≥ 9.
+- Any single score < 9 → rewrite that section until it scores 9 or above
+- Average score < 9.5 → rewrite entire draft
+Only proceed to STEP 5 when ALL scores are ≥ 9 and average ≥ 9.5.
 
 STEP 5 — OUTPUT: Return ONLY valid JSON with the final passing email:
 {"subject": "...", "body": "..."}
 
 Do not output reasoning, scores, or explanations — JSON only.
 `.trim();
+
+  const signOff = `Best regards,\n${cfg.sender}\n${cfg.senderTitle}\n${cfg.company}`;
 
   return `
 RECIPIENT:
@@ -449,6 +466,9 @@ ${researchNote}
 ${modeInstructions}
 
 Open the email with: ${greeting}
+
+End the email with this exact sign-off on its own line, after the final paragraph:
+${signOff}
 
 ${qualityGate}
 `.trim();
