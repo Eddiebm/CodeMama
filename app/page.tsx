@@ -14,6 +14,8 @@ interface DailyPartner {
   contactTitle: string | null;
   status: string;
   emailStatus: string | null;
+  hasSentOutreach: boolean;
+  lastOutreachSentAt: string | null;
   score: number;
   reasons: string[];
 }
@@ -332,6 +334,27 @@ export default function Home() {
                     )}
                   </div>
 
+                  {/* Outreach sent badge */}
+                  {p.hasSentOutreach ? (
+                    <span
+                      title={p.lastOutreachSentAt ? `Outreach sent ${new Date(p.lastOutreachSentAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}` : 'Outreach sent'}
+                      style={{
+                        fontSize: '0.68rem', fontWeight: 700, padding: '2px 8px',
+                        borderRadius: '10px', background: '#111', color: '#fff',
+                        whiteSpace: 'nowrap', letterSpacing: '0.02em',
+                      }}
+                    >
+                      📧 Sent
+                    </span>
+                  ) : (
+                    <span style={{
+                      fontSize: '0.68rem', padding: '2px 8px', borderRadius: '10px',
+                      background: '#f0f0f0', color: '#bbb', whiteSpace: 'nowrap',
+                    }}>
+                      Not sent
+                    </span>
+                  )}
+
                   {/* Region */}
                   <span style={{ fontSize: '0.85rem' }}>{REGION_FLAG[p.region] || p.region}</span>
 
@@ -348,6 +371,28 @@ export default function Home() {
                 {/* Expanded detail */}
                 {isOpen && (
                   <div style={{ padding: '0.75rem 1.5rem 1.1rem 3.5rem', background: '#f9f9f9', borderTop: '1px solid #f0f0f0' }}>
+                    {/* Contacted banner — shown when outreach has been sent */}
+                    {p.hasSentOutreach && (
+                      <div style={{
+                        marginBottom: '0.875rem',
+                        padding: '0.55rem 0.875rem',
+                        background: '#fff',
+                        border: '1px solid #e0e0e0',
+                        borderLeft: '3px solid #111',
+                        borderRadius: '6px',
+                        fontSize: '0.82rem',
+                        color: '#444',
+                      }}>
+                        📧 <strong>Initial outreach sent</strong>
+                        {p.lastOutreachSentAt && (
+                          <span style={{ color: '#888', marginLeft: '0.4rem' }}>
+                            · {new Date(p.lastOutreachSentAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}
+                          </span>
+                        )}
+                        <span style={{ color: '#aaa', marginLeft: '0.4rem' }}>— only follow-ups can be sent from this contact</span>
+                      </div>
+                    )}
+
                     <div style={{ display: 'flex', gap: '2rem', flexWrap: 'wrap', marginBottom: '0.75rem' }}>
                       <div>
                         <span style={{ fontSize: '0.75rem', color: '#888', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Email</span>
@@ -381,7 +426,7 @@ export default function Home() {
                           textDecoration: 'none',
                         }}
                       >
-                        ✨ Open &amp; Generate Email
+                        {p.hasSentOutreach ? '↩ Open & Follow Up' : '✨ Open & Generate Email'}
                       </Link>
                       <Link
                         href={`/partners/${p.id}`}

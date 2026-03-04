@@ -80,6 +80,8 @@ interface ScoredPartner {
   contactTitle: string | null;
   lastContactAt: Date | null;
   emailStatus: string | null;
+  hasSentOutreach: boolean;
+  lastOutreachSentAt: Date | null;
   score: number;
   reasons: string[];
 }
@@ -99,6 +101,7 @@ function scorePartner(p: {
   lastContactAt: Date | null;
   humanRequired: boolean;
   emailValidation: { status: string } | null;
+  drafts: { sentAt: Date | null }[];
 }): ScoredPartner {
   let score = 0;
   const reasons: string[] = [];
@@ -165,6 +168,8 @@ function scorePartner(p: {
     contactTitle: p.contactTitle,
     lastContactAt: p.lastContactAt,
     emailStatus,
+    hasSentOutreach:    p.drafts.length > 0,
+    lastOutreachSentAt: p.drafts[0]?.sentAt ?? null,
     score,
     reasons,
   };
@@ -255,6 +260,12 @@ export async function GET(req: NextRequest) {
         lastContactAt: true,
         humanRequired: true,
         emailValidation: { select: { status: true } },
+        drafts: {
+          where: { status: 'SENT', category: 'OUTREACH' },
+          select: { sentAt: true },
+          orderBy: { sentAt: 'desc' },
+          take: 1,
+        },
       },
     });
 
