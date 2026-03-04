@@ -1,7 +1,6 @@
 'use client';
 
 import { useEffect, useState, useCallback } from 'react';
-import Nav from '@/app/components/Nav';
 
 interface NewsItem { title: string; link: string; pubDate: string; source: string; snippet: string; }
 
@@ -176,7 +175,6 @@ export default function NewsPage() {
 
   return (
     <>
-      <Nav />
       <main style={{ padding: '2rem', maxWidth: '820px', margin: '0 auto', fontFamily: 'system-ui, sans-serif' }}>
         <h1 style={{ marginTop: '0.75rem', marginBottom: '0.15rem', fontSize: '1.4rem', color: '#000', fontWeight: 700 }}>Intelligence Feed</h1>
         <p style={{ color: '#666', fontSize: '0.88rem', marginBottom: '1.5rem', lineHeight: '1.5' }}>

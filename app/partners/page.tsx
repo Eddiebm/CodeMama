@@ -2,7 +2,6 @@
 
 import { useEffect, useState, useRef } from 'react';
 import Link from 'next/link';
-import Nav from '@/app/components/Nav';
 
 const TYPE_COLORS: Record<string, string> = {
   PHARMA:   '#000000',
@@ -176,7 +175,6 @@ export default function Partners() {
 
   return (
     <main style={{ fontFamily: 'system-ui, sans-serif', minHeight: '100vh', background: '#f5f5f5' }}>
-      <Nav />
 
       <style>{`
         @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.4} }

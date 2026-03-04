@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import Nav from '@/app/components/Nav';
 
 interface DailyPartner {
   id: string;
@@ -143,7 +142,6 @@ export default function Home() {
   return (
     <main style={{ fontFamily: 'system-ui, sans-serif', minHeight: '100vh', background: '#f5f5f5' }}>
 
-      <Nav />
 
       <div style={{ maxWidth: '900px', margin: '0 auto', padding: '2rem' }}>
 

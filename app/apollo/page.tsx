@@ -1,7 +1,6 @@
 'use client';
 
 import { useState } from 'react';
-import Nav from '@/app/components/Nav';
 
 const TITLE_PRESETS: Record<string, string[]> = {
   'BD / Licensing': ['Business Development', 'VP Business Development', 'SVP Business Development', 'Head of Business Development', 'Director Business Development', 'Licensing', 'Alliance Management', 'Corporate Development', 'Partnerships', 'Head of Licensing', 'BD Director'],
@@ -90,7 +89,6 @@ export default function ApolloPage() {
 
   return (
     <>
-      <Nav />
       <main style={{ background: '#f5f5f5', minHeight: '100vh', padding: '2rem', color: '#111', fontFamily: 'system-ui, sans-serif' }}>
 
         <div style={{ marginBottom: '2rem' }}>

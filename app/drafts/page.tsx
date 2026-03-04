@@ -1,7 +1,6 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import Nav from '@/app/components/Nav';
 
 export default function DraftsPage() {
   const [drafts, setDrafts] = useState<any[]>([]);
@@ -19,7 +18,6 @@ export default function DraftsPage() {
 
   return (
     <>
-      <Nav />
       <main style={{ fontFamily: 'system-ui, sans-serif', minHeight: '100vh', background: '#f5f5f5', padding: '2rem' }}>
         <div style={{ maxWidth: '800px', margin: '0 auto' }}>
           <h1 style={{ fontSize: '1.4rem', color: '#000', margin: '0 0 0.25rem', fontWeight: 700 }}>Pending Drafts</h1>

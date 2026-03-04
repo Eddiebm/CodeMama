@@ -123,10 +123,13 @@ export default function PartnerDetail() {
   } | null>(null);
 
   // Intelligence brief state
-  const [briefLoading, setBriefLoading] = useState(false);
-  const [briefPoints, setBriefPoints]   = useState<string[]>([]);
-  const [briefOpen, setBriefOpen]       = useState(false);
-  const [briefError, setBriefError]     = useState('');
+  const [briefLoading, setBriefLoading]           = useState(false);
+  const [briefPoints, setBriefPoints]             = useState<string[]>([]);
+  const [briefContact, setBriefContact]           = useState<{
+    decisionPower: string; role: string; helpful: string; watchOut: string | null;
+  } | null>(null);
+  const [briefOpen, setBriefOpen]                 = useState(false);
+  const [briefError, setBriefError]               = useState('');
 
   // News state
   const [newsItems, setNewsItems]   = useState<NewsItem[]>([]);
@@ -183,7 +186,8 @@ export default function PartnerDetail() {
       const res = await fetch(`/api/partners/${id}/brief`, { method: 'POST' });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Failed to generate brief');
-      setBriefPoints(data.points || []);
+      setBriefPoints(data.companyPoints || data.points || []);
+      setBriefContact(data.contactAssessment || null);
     } catch (e: any) {
       setBriefError(e.message);
     } finally {
@@ -488,14 +492,42 @@ export default function PartnerDetail() {
             ) : briefPoints.length === 0 ? (
               <p style={{ color: '#888', fontSize: '0.85rem', margin: 0 }}>No brief generated yet.</p>
             ) : (
-              <ul style={{ margin: 0, paddingLeft: '1.25rem', fontSize: '0.88rem', color: '#222', lineHeight: 1.6 }}>
-                {briefPoints.map((pt, i) => <li key={i} style={{ marginBottom: '0.3rem' }}>{pt}</li>)}
-              </ul>
+              <>
+                {/* Company rationale */}
+                <ul style={{ margin: '0 0 0.75rem', paddingLeft: '1.25rem', fontSize: '0.88rem', color: '#222', lineHeight: 1.6 }}>
+                  {briefPoints.map((pt, i) => <li key={i} style={{ marginBottom: '0.3rem' }}>{pt}</li>)}
+                </ul>
+
+                {/* Contact assessment */}
+                {briefContact && (
+                  <div style={{ borderTop: '1px solid #eee', paddingTop: '0.75rem' }}>
+                    <div style={{ fontSize: '0.72rem', fontWeight: 700, color: '#888', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '0.4rem' }}>
+                      Contact Intelligence — {partner.contactName || 'Unknown'}
+                    </div>
+                    <div style={{ display: 'flex', gap: '0.4rem', alignItems: 'center', marginBottom: '0.5rem' }}>
+                      <span style={{
+                        padding: '2px 8px', borderRadius: '10px', fontSize: '0.72rem', fontWeight: 700,
+                        background: briefContact.decisionPower === 'high' ? '#e6f4ea' : briefContact.decisionPower === 'medium' ? '#fff8e6' : briefContact.decisionPower === 'low' ? '#fff0f0' : '#f5f5f5',
+                        color: briefContact.decisionPower === 'high' ? '#1a6e2e' : briefContact.decisionPower === 'medium' ? '#7a5500' : briefContact.decisionPower === 'low' ? '#c00' : '#888',
+                      }}>
+                        {briefContact.decisionPower === 'high' ? '🟢 High authority' : briefContact.decisionPower === 'medium' ? '🟡 Mid-level' : briefContact.decisionPower === 'low' ? '🔴 Limited authority' : '⚪ Unknown'}
+                      </span>
+                    </div>
+                    <div style={{ fontSize: '0.85rem', color: '#333', lineHeight: 1.65 }}>
+                      <p style={{ margin: '0 0 0.3rem' }}><strong>Role:</strong> {briefContact.role}</p>
+                      <p style={{ margin: '0 0 0.3rem' }}><strong>Why helpful:</strong> {briefContact.helpful}</p>
+                      {briefContact.watchOut && (
+                        <p style={{ margin: '0', color: '#c00' }}>⚠️ <strong>Watch out:</strong> {briefContact.watchOut}</p>
+                      )}
+                    </div>
+                  </div>
+                )}
+              </>
             )}
             <button
               onClick={fetchBrief}
               style={{
-                marginTop: '0.6rem', padding: '2px 10px', fontSize: '0.76rem',
+                marginTop: '0.75rem', padding: '2px 10px', fontSize: '0.76rem',
                 background: '#eee', color: '#555', border: '1px solid #ccc',
                 borderRadius: '6px', cursor: 'pointer',
               }}

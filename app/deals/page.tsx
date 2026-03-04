@@ -1,7 +1,6 @@
 'use client';
 
 import { useState } from 'react';
-import Nav from '@/app/components/Nav';
 
 interface DealContact { name: string; title: string; company: string; }
 interface DealArticle { title: string; url: string; pubDate: string; source: string; contacts: DealContact[]; dealSummary: string; error?: string; }
@@ -72,7 +71,6 @@ export default function DealsPage() {
 
   return (
     <>
-      <Nav />
       <main style={{ background: '#f5f5f5', minHeight: '100vh', padding: '2rem', color: '#111', fontFamily: 'system-ui, sans-serif' }}>
 
         <div style={{ marginBottom: '2rem' }}>

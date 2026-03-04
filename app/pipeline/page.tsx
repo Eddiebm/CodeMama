@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import Nav from '@/app/components/Nav';
 
 type PipelineStage = 'NOT_STARTED' | 'AWAITING' | 'FOLLOW_UP_DUE' | 'RESPONDED' | 'DONE' | 'OPT_OUT';
 
@@ -120,7 +119,6 @@ export default function PipelinePage() {
 
   return (
     <>
-      <Nav />
       <main style={{ fontFamily: 'system-ui, sans-serif', minHeight: '100vh', background: '#f5f5f5' }}>
         <div style={{ maxWidth: '900px', margin: '0 auto', padding: '2rem' }}>
 

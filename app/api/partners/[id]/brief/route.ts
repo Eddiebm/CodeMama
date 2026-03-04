@@ -9,19 +9,32 @@ export const dynamic = 'force-dynamic';
 const SYSTEM_PROMPT = `
 You are a senior pharmaceutical business development analyst preparing internal pre-call briefings.
 
-Your job is to produce a concise BD intelligence brief that tells a BD executive:
-1. WHY this company is a plausible strategic target for COARE Holdings' HGSOC program
-2. WHAT about their portfolio, focus, or activity makes them relevant RIGHT NOW
-3. Any signals of strategic fit based on their publicly visible activity
+Return ONLY valid JSON with this structure:
+{
+  "companyPoints": ["...", "..."],
+  "contactAssessment": {
+    "decisionPower": "high | medium | low | unknown",
+    "role": "One sentence on what this person likely controls or influences",
+    "helpful": "One sentence on how they can help or why they are the right door",
+    "watchOut": "One sentence on any limitation, risk, or reason they might not be the right contact (or null if none)"
+  }
+}
+
+companyPoints: 3–4 bullets explaining WHY this company is a plausible strategic target.
+Each point: one crisp sentence ≤25 words. Factual, specific, no fluff.
+
+contactAssessment: An honest evaluation of the contact person based on their title and seniority.
+- decisionPower: Do they have budget authority / partnership approval authority?
+  high = C-suite, EVP, SVP with BD mandate; medium = VP/Director-level with influence; low = Manager or analyst; unknown = title absent
+- role: What does their title tell you about their function and scope?
+- helpful: Why are they the right person to start with?
+- watchOut: Any limitation? (e.g. may not control licensing decisions, purely scientific role, may have moved, etc.) Return null if no concern.
 
 RULES:
-- Return ONLY valid JSON: { "points": ["...", "...", "..."] }
-- 3 to 5 bullet points maximum
-- Each point: one crisp sentence, ≤25 words
-- Tone: internal analyst note — factual, specific, no fluff
 - Do NOT invent specific clinical data, trial results, or deal terms
 - Do NOT use promotional or marketing language
-- If company research is limited, still provide a rationale based on their known therapeutic focus
+- If title is absent, still assess based on name patterns and company context
+- Be honest — a low-power contact is worth flagging
 `.trim();
 
 export async function POST(
@@ -46,16 +59,20 @@ TARGET COMPANY:
 - Type: ${partner.partnerType || 'Unknown'}
 - Region: ${partner.region}
 - Stated interest / focus: ${partner.interest || 'oncology / life sciences'}
-- Contact: ${partner.contactName || 'unknown'}${partner.contactTitle ? ` — ${partner.contactTitle}` : ''}
-${researchContext ? `\nCompany homepage intelligence:\n${researchContext.slice(0, 2000)}` : '\n(No homepage data available — brief based on company name and stated focus.)'}
 
-Generate the BD intelligence brief for why COARE should be targeting this company.
+CONTACT PERSON:
+- Name: ${partner.contactName || 'Not on record'}
+- Title: ${partner.contactTitle || 'Not on record'}
+- Employment status: ${partner.employmentStatus || 'Not verified'}${partner.employmentNote ? ` — ${partner.employmentNote}` : ''}
+${researchContext ? `\nCompany homepage intelligence:\n${researchContext.slice(0, 2000)}` : '\n(No homepage data available.)'}
+
+Generate the BD intelligence brief.
 `.trim();
 
     const ai = getAI();
     const message = await ai.messages.create({
       model: 'claude-3-haiku-20240307',
-      max_tokens: 512,
+      max_tokens: 700,
       system: SYSTEM_PROMPT,
       messages: [{ role: 'user', content: userPrompt }],
     });
@@ -63,20 +80,23 @@ Generate the BD intelligence brief for why COARE should be targeting this compan
     const raw = message.content[0].type === 'text' ? message.content[0].text.trim() : '';
     const cleaned = raw.replace(/```json?\n?/g, '').replace(/```/g, '').trim();
 
-    let points: string[] = [];
+    let companyPoints: string[] = [];
+    let contactAssessment: any = null;
+
     try {
       const parsed = JSON.parse(cleaned);
-      if (Array.isArray(parsed.points)) points = parsed.points;
+      if (Array.isArray(parsed.companyPoints)) companyPoints = parsed.companyPoints;
+      if (parsed.contactAssessment) contactAssessment = parsed.contactAssessment;
     } catch {
-      // Fallback: split by newlines and clean up
-      points = cleaned
+      // Fallback: treat whole response as company points
+      companyPoints = cleaned
         .split('\n')
         .map((l: string) => l.replace(/^[-•*\d.]+\s*/, '').trim())
         .filter((l: string) => l.length > 10)
         .slice(0, 5);
     }
 
-    return NextResponse.json({ points, researchUsed: researchContext.length > 0 });
+    return NextResponse.json({ companyPoints, contactAssessment, researchUsed: researchContext.length > 0 });
   } catch (err: any) {
     return NextResponse.json({ error: err.message }, { status: 500 });
   }
