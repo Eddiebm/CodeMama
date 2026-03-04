@@ -123,13 +123,16 @@ export default function PartnerDetail() {
   } | null>(null);
 
   // Intelligence brief state
-  const [briefLoading, setBriefLoading]           = useState(false);
-  const [briefPoints, setBriefPoints]             = useState<string[]>([]);
-  const [briefContact, setBriefContact]           = useState<{
+  const [briefLoading, setBriefLoading]   = useState(false);
+  const [briefPoints, setBriefPoints]     = useState<string[]>([]);
+  const [briefDeal, setBriefDeal]         = useState<{
+    stageFit: string; stageNote: string; therapeuticFit: string; dealTypes: string; recentSignals: string | null;
+  } | null>(null);
+  const [briefContact, setBriefContact]   = useState<{
     decisionPower: string; role: string; helpful: string; watchOut: string | null;
   } | null>(null);
-  const [briefOpen, setBriefOpen]                 = useState(false);
-  const [briefError, setBriefError]               = useState('');
+  const [briefOpen, setBriefOpen]         = useState(false);
+  const [briefError, setBriefError]       = useState('');
 
   // News state
   const [newsItems, setNewsItems]   = useState<NewsItem[]>([]);
@@ -187,6 +190,7 @@ export default function PartnerDetail() {
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Failed to generate brief');
       setBriefPoints(data.companyPoints || data.points || []);
+      setBriefDeal(data.dealProfile || null);
       setBriefContact(data.contactAssessment || null);
     } catch (e: any) {
       setBriefError(e.message);
@@ -497,6 +501,35 @@ export default function PartnerDetail() {
                 <ul style={{ margin: '0 0 0.75rem', paddingLeft: '1.25rem', fontSize: '0.88rem', color: '#222', lineHeight: 1.6 }}>
                   {briefPoints.map((pt, i) => <li key={i} style={{ marginBottom: '0.3rem' }}>{pt}</li>)}
                 </ul>
+
+                {/* Deal profile */}
+                {briefDeal && (() => {
+                  const stageMeta: Record<string, { label: string; bg: string; color: string }> = {
+                    high:    { label: '🟢 Preclinical fit — HIGH',    bg: '#e6f4ea', color: '#1a6e2e' },
+                    medium:  { label: '🟡 Preclinical fit — MEDIUM',  bg: '#fff8e6', color: '#7a5500' },
+                    low:     { label: '🔴 Preclinical fit — LOW',     bg: '#fff0f0', color: '#c00'    },
+                    unknown: { label: '⚪ Stage fit — UNKNOWN',       bg: '#f5f5f5', color: '#888'    },
+                  };
+                  const sm = stageMeta[briefDeal.stageFit] || stageMeta.unknown;
+                  return (
+                    <div style={{ borderTop: '1px solid #eee', paddingTop: '0.75rem', marginBottom: '0.75rem' }}>
+                      <div style={{ fontSize: '0.72rem', fontWeight: 700, color: '#888', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '0.4rem' }}>
+                        Deal Profile
+                      </div>
+                      <span style={{ display: 'inline-block', padding: '2px 10px', borderRadius: '10px', fontSize: '0.72rem', fontWeight: 700, background: sm.bg, color: sm.color, marginBottom: '0.5rem' }}>
+                        {sm.label}
+                      </span>
+                      <div style={{ fontSize: '0.85rem', color: '#333', lineHeight: 1.7 }}>
+                        <p style={{ margin: '0 0 0.25rem' }}><strong>Stage:</strong> {briefDeal.stageNote}</p>
+                        <p style={{ margin: '0 0 0.25rem' }}><strong>Oncology history:</strong> {briefDeal.therapeuticFit}</p>
+                        <p style={{ margin: '0 0 0.25rem' }}><strong>Deal types:</strong> {briefDeal.dealTypes}</p>
+                        {briefDeal.recentSignals && (
+                          <p style={{ margin: '0', color: '#1a5e2e' }}>📌 <strong>Recent signal:</strong> {briefDeal.recentSignals}</p>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })()}
 
                 {/* Contact assessment */}
                 {briefContact && (
