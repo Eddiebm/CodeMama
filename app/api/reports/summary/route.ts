@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getAI } from '@/lib/ai';
+import { getAI, withRetry } from '@/lib/ai';
 import { loadProgramConfig } from '@/lib/emailWriter';
 
 export const dynamic = 'force-dynamic';
@@ -54,12 +54,12 @@ Generate the board summary.
 `.trim();
 
     const ai = getAI();
-    const message = await ai.messages.create({
+    const message = await withRetry(() => ai.messages.create({
       model: 'claude-haiku-4-5-20251001',
       max_tokens: 600,
       system: SYSTEM_PROMPT,
       messages: [{ role: 'user', content: userPrompt }],
-    });
+    }));
 
     const raw = message.content[0].type === 'text' ? message.content[0].text.trim() : '';
     const cleaned = raw.replace(/```json?\n?/g, '').replace(/```/g, '').trim();

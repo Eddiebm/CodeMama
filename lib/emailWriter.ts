@@ -1,4 +1,4 @@
-import { getAI } from './ai';
+import { getAI, withRetry } from './ai';
 import { LANGUAGE } from './language';
 import { db } from './db';
 
@@ -477,12 +477,13 @@ ${qualityGate}
 // ── Claude call ───────────────────────────────────────────────────────────────
 
 async function callClaude(systemPrompt: string, userPrompt: string): Promise<string> {
-  const message = await getAI().messages.create({
+  const ai = getAI();
+  const message = await withRetry(() => ai.messages.create({
     model: 'claude-sonnet-4-6',
     max_tokens: 4096,
     messages: [{ role: 'user', content: userPrompt }],
     system: systemPrompt,
-  });
+  }));
   return message.content[0].type === 'text' ? message.content[0].text : '';
 }
 

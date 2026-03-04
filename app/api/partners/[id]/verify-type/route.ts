@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { db } from '@/lib/db';
-import { getAI } from '@/lib/ai';
+import { getAI, withRetry } from '@/lib/ai';
 import { researchCompany } from '@/lib/researcher';
 
 export const dynamic = 'force-dynamic';
@@ -53,12 +53,12 @@ Classify this entity.
 `.trim();
 
     const ai = getAI();
-    const message = await ai.messages.create({
+    const message = await withRetry(() => ai.messages.create({
       model: 'claude-haiku-4-5-20251001',
       max_tokens: 256,
       system: SYSTEM_PROMPT,
       messages: [{ role: 'user', content: userPrompt }],
-    });
+    }));
 
     const raw = message.content[0].type === 'text' ? message.content[0].text.trim() : '';
     const cleaned = raw.replace(/```json?\n?/g, '').replace(/```/g, '').trim();
