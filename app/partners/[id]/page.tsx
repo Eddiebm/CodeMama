@@ -115,6 +115,19 @@ export default function PartnerDetail() {
   const [verifying, setVerifying]       = useState(false);
   const [verifyResult, setVerifyResult] = useState<any>(null);
 
+  // Type verification state
+  const [typeVerifying, setTypeVerifying]     = useState(false);
+  const [typeVerifyResult, setTypeVerifyResult] = useState<{
+    detectedType: PartnerType; storedType: PartnerType;
+    mismatch: boolean; confidence: string; reasoning: string;
+  } | null>(null);
+
+  // Intelligence brief state
+  const [briefLoading, setBriefLoading] = useState(false);
+  const [briefPoints, setBriefPoints]   = useState<string[]>([]);
+  const [briefOpen, setBriefOpen]       = useState(false);
+  const [briefError, setBriefError]     = useState('');
+
   // News state
   const [newsItems, setNewsItems]   = useState<NewsItem[]>([]);
   const [newsLoading, setNewsLoading] = useState(false);
@@ -142,6 +155,40 @@ export default function PartnerDetail() {
     });
     await fetchPartner();
     setTypeChanging(false);
+  }
+
+  async function verifyType() {
+    setTypeVerifying(true);
+    setTypeVerifyResult(null);
+    try {
+      const res = await fetch(`/api/partners/${id}/verify-type`, { method: 'POST' });
+      const data = await res.json();
+      if (res.ok) setTypeVerifyResult(data);
+    } finally {
+      setTypeVerifying(false);
+    }
+  }
+
+  async function applyDetectedType() {
+    if (!typeVerifyResult) return;
+    await changeType(typeVerifyResult.detectedType);
+    setTypeVerifyResult(null);
+  }
+
+  async function fetchBrief() {
+    setBriefLoading(true);
+    setBriefError('');
+    setBriefOpen(true);
+    try {
+      const res = await fetch(`/api/partners/${id}/brief`, { method: 'POST' });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Failed to generate brief');
+      setBriefPoints(data.points || []);
+    } catch (e: any) {
+      setBriefError(e.message);
+    } finally {
+      setBriefLoading(false);
+    }
   }
 
   async function checkEmail() {
@@ -357,9 +404,106 @@ export default function PartnerDetail() {
             {TYPE_META[t].label}
           </button>
         ))}
+        <button
+          onClick={verifyType}
+          disabled={typeVerifying || typeChanging}
+          style={{
+            padding: '3px 10px', fontSize: '0.78rem', border: '1px solid #ccc',
+            borderRadius: '12px', background: '#fff', color: '#555',
+            cursor: typeVerifying ? 'wait' : 'pointer', marginLeft: '0.25rem',
+          }}
+        >
+          {typeVerifying ? '🔍 Checking…' : '🔍 Auto-detect'}
+        </button>
         <span style={{ fontSize: '0.76rem', color: '#888', marginLeft: '0.25rem' }}>
           — {typeMeta.description}
         </span>
+      </div>
+
+      {/* Type mismatch alert */}
+      {typeVerifyResult && typeVerifyResult.mismatch && (
+        <div style={{
+          margin: '0.5rem 0', padding: '0.65rem 1rem', background: '#fffbe6',
+          border: '1px solid #f0c000', borderRadius: '8px', fontSize: '0.85rem',
+        }}>
+          <strong>⚠️ Classification mismatch</strong> — AI detected <strong>{typeVerifyResult.detectedType}</strong> (currently tagged {typeVerifyResult.storedType})
+          <span style={{ color: '#666' }}> · {typeVerifyResult.confidence} confidence</span>
+          <br />
+          <span style={{ color: '#555' }}>{typeVerifyResult.reasoning}</span>
+          <div style={{ marginTop: '0.4rem', display: 'flex', gap: '0.5rem' }}>
+            <button
+              onClick={applyDetectedType}
+              style={{
+                padding: '3px 12px', fontSize: '0.78rem', background: '#000',
+                color: '#fff', border: 'none', borderRadius: '6px', cursor: 'pointer',
+              }}
+            >
+              Apply {typeVerifyResult.detectedType}
+            </button>
+            <button
+              onClick={() => setTypeVerifyResult(null)}
+              style={{
+                padding: '3px 10px', fontSize: '0.78rem', background: '#eee',
+                color: '#555', border: '1px solid #ccc', borderRadius: '6px', cursor: 'pointer',
+              }}
+            >
+              Dismiss
+            </button>
+          </div>
+        </div>
+      )}
+      {typeVerifyResult && !typeVerifyResult.mismatch && (
+        <div style={{
+          margin: '0.5rem 0', padding: '0.5rem 1rem', background: '#f0f9f0',
+          border: '1px solid #b0ddb0', borderRadius: '8px', fontSize: '0.83rem', color: '#333',
+        }}>
+          ✅ Classification confirmed — <strong>{typeVerifyResult.detectedType}</strong> ({typeVerifyResult.confidence} confidence). {typeVerifyResult.reasoning}
+          <button onClick={() => setTypeVerifyResult(null)} style={{ marginLeft: '0.75rem', background: 'none', border: 'none', cursor: 'pointer', color: '#888', fontSize: '0.78rem' }}>✕</button>
+        </div>
+      )}
+
+      {/* BD Intelligence Brief */}
+      <div style={{ margin: '0.75rem 0 0.25rem' }}>
+        <button
+          onClick={briefOpen && briefPoints.length ? () => setBriefOpen(o => !o) : fetchBrief}
+          disabled={briefLoading}
+          style={{
+            padding: '4px 12px', fontSize: '0.8rem', background: briefOpen ? '#000' : '#fff',
+            color: briefOpen ? '#fff' : '#333', border: '1px solid #ccc',
+            borderRadius: '12px', cursor: briefLoading ? 'wait' : 'pointer',
+          }}
+        >
+          {briefLoading ? '🧠 Generating brief…' : briefOpen ? '🧠 Hide BD Brief' : '🧠 BD Intelligence Brief'}
+        </button>
+        {briefOpen && !briefLoading && (
+          <div style={{
+            marginTop: '0.5rem', padding: '0.875rem 1rem', background: '#fff',
+            border: '1px solid #e5e5e5', borderRadius: '8px',
+          }}>
+            <div style={{ fontWeight: 600, fontSize: '0.78rem', color: '#555', marginBottom: '0.5rem', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+              Why target {partner.name}?
+            </div>
+            {briefError ? (
+              <p style={{ color: '#c00', fontSize: '0.85rem', margin: 0 }}>{briefError}</p>
+            ) : briefPoints.length === 0 ? (
+              <p style={{ color: '#888', fontSize: '0.85rem', margin: 0 }}>No brief generated yet.</p>
+            ) : (
+              <ul style={{ margin: 0, paddingLeft: '1.25rem', fontSize: '0.88rem', color: '#222', lineHeight: 1.6 }}>
+                {briefPoints.map((pt, i) => <li key={i} style={{ marginBottom: '0.3rem' }}>{pt}</li>)}
+              </ul>
+            )}
+            <button
+              onClick={fetchBrief}
+              style={{
+                marginTop: '0.6rem', padding: '2px 10px', fontSize: '0.76rem',
+                background: '#eee', color: '#555', border: '1px solid #ccc',
+                borderRadius: '6px', cursor: 'pointer',
+              }}
+            >
+              ↺ Refresh
+            </button>
+          </div>
+        )}
       </div>
 
       {partner.humanRequired && (
