@@ -377,6 +377,12 @@ export default function PartnerDetail() {
 
   const canSend = emailStatus === 'VALID' && !!activeDraft && !sending;
   const alreadySent = partner.drafts.some(d => d.category === 'OUTREACH' && d.status === 'SENT');
+  const alreadySentDate = (() => {
+    const sent = partner.drafts
+      .filter(d => d.category === 'OUTREACH' && d.status === 'SENT' && d.sentAt)
+      .sort((a, b) => (b.sentAt! > a.sentAt! ? 1 : -1));
+    return sent[0]?.sentAt ?? null;
+  })();
 
   return (
     <main style={{ padding: '2rem', maxWidth: '780px', margin: '0 auto', fontFamily: 'system-ui, sans-serif', background: '#f5f5f5', minHeight: '100vh' }}>
@@ -818,13 +824,27 @@ export default function PartnerDetail() {
           </div>
         )}
 
+        {/* ── Already-sent guard ── */}
         {alreadySent && !activeDraft && !sentMessage && (
-          <p style={{ color: '#555', fontSize: '0.9rem', marginBottom: '0.75rem' }}>
-            ✅ An outreach email has already been sent to this contact.
-          </p>
+          <div style={{
+            padding: '0.875rem 1.1rem',
+            background: '#f7f7f7',
+            border: '1px solid #e0e0e0',
+            borderLeft: '4px solid #111',
+            borderRadius: '8px',
+            marginBottom: '1rem',
+          }}>
+            <div style={{ fontWeight: 700, fontSize: '0.88rem', color: '#111', marginBottom: '0.2rem' }}>
+              📧 Outreach already sent{alreadySentDate ? ` · ${new Date(alreadySentDate).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}` : ''}
+            </div>
+            <div style={{ fontSize: '0.82rem', color: '#666', lineHeight: 1.5 }}>
+              Initial outreach is locked to prevent duplicate emails. Use the follow-up tools above to send a nudge or respond to a reply.
+            </div>
+          </div>
         )}
 
-        {!activeDraft && (
+        {/* ── Generate button — hidden once outreach has been sent ── */}
+        {!activeDraft && !alreadySent && (
           <>
             <button
               onClick={generateEmail}
@@ -840,7 +860,7 @@ export default function PartnerDetail() {
                 fontWeight: 600,
               }}
             >
-              {generating ? '⏳ Researching & Generating…' : alreadySent ? '🔁 Generate New Draft' : '✨ Generate Outreach Email'}
+              {generating ? '⏳ Researching & Generating…' : '✨ Generate Outreach Email'}
             </button>
             {!partner.contactEmail && (
               <p style={{ color: '#888', fontSize: '0.85rem', marginTop: '0.5rem' }}>

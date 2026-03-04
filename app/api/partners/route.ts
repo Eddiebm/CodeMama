@@ -17,10 +17,24 @@ export async function GET() {
       contactEmail: true,
       employmentStatus: true,
       createdAt: true,
+      // Outreach sent flag — cheaply detect already-contacted partners
+      drafts: {
+        where: { status: 'SENT', category: 'OUTREACH' },
+        select: { sentAt: true },
+        orderBy: { sentAt: 'desc' },
+        take: 1,
+      },
     },
   });
 
-  return NextResponse.json(partners, {
+  // Flatten drafts into lightweight flags for the list view
+  const result = partners.map(({ drafts, ...p }) => ({
+    ...p,
+    hasSentOutreach:    drafts.length > 0,
+    lastOutreachSentAt: drafts[0]?.sentAt ?? null,
+  }));
+
+  return NextResponse.json(result, {
     headers: {
       // Browser serves cached list instantly; revalidates in background every 15s
       'Cache-Control': 'private, max-age=15, stale-while-revalidate=60',

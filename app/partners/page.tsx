@@ -348,6 +348,31 @@ export default function Partners() {
                     color: p.status === 'ACTIVE' ? '#333' : '#999', fontWeight: 500,
                   }}>{p.status}</span>
 
+                  {/* Outreach sent indicator */}
+                  {p.hasSentOutreach ? (
+                    <span
+                      title={p.lastOutreachSentAt ? `Outreach sent ${new Date(p.lastOutreachSentAt).toLocaleDateString()}` : 'Outreach sent'}
+                      style={{
+                        fontSize: '0.68rem', fontWeight: 700, letterSpacing: '0.02em',
+                        padding: '0.15rem 0.55rem', borderRadius: '10px',
+                        background: '#111', color: '#fff', whiteSpace: 'nowrap',
+                      }}
+                    >
+                      📧 Sent
+                    </span>
+                  ) : (
+                    <span
+                      title="Not yet contacted"
+                      style={{
+                        fontSize: '0.68rem', fontWeight: 400,
+                        padding: '0.15rem 0.55rem', borderRadius: '10px',
+                        background: '#f0f0f0', color: '#bbb', whiteSpace: 'nowrap',
+                      }}
+                    >
+                      Not sent
+                    </span>
+                  )}
+
                   {p.employmentStatus === 'CONFIRMED' && <span title="Still at company" style={{ fontSize: '0.7rem' }}>✅</span>}
                   {p.employmentStatus === 'MOVED' && <span title="May have moved" style={{ fontSize: '0.7rem' }}>🚨</span>}
                   {p.employmentStatus === 'NOT_FOUND' && <span title="Not found on LinkedIn" style={{ fontSize: '0.7rem' }}>❓</span>}
