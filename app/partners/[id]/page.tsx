@@ -126,7 +126,8 @@ export default function PartnerDetail() {
   const [briefLoading, setBriefLoading]   = useState(false);
   const [briefPoints, setBriefPoints]     = useState<string[]>([]);
   const [briefDeal, setBriefDeal]         = useState<{
-    stageFit: string; stageNote: string; therapeuticFit: string; dealTypes: string; recentSignals: string | null;
+    stageFit: string; stageNote: string; therapeuticFit: string; dealTypes: string;
+    recentDeals: string[]; approachAngle: string | null; recentSignals: string | null;
   } | null>(null);
   const [briefContact, setBriefContact]   = useState<{
     decisionPower: string; role: string; helpful: string; watchOut: string | null;
@@ -526,11 +527,32 @@ export default function PartnerDetail() {
                         {sm.label}
                       </span>
                       <div style={{ fontSize: '0.85rem', color: '#333', lineHeight: 1.7 }}>
-                        <p style={{ margin: '0 0 0.25rem' }}><strong>Stage:</strong> {briefDeal.stageNote}</p>
+                        <p style={{ margin: '0 0 0.25rem' }}><strong>Stage fit:</strong> {briefDeal.stageNote}</p>
                         <p style={{ margin: '0 0 0.25rem' }}><strong>Oncology history:</strong> {briefDeal.therapeuticFit}</p>
                         <p style={{ margin: '0 0 0.25rem' }}><strong>Deal types:</strong> {briefDeal.dealTypes}</p>
+
+                        {/* Recent deals — new field */}
+                        {Array.isArray(briefDeal.recentDeals) && briefDeal.recentDeals.length > 0 && (
+                          <div style={{ margin: '0.4rem 0' }}>
+                            <strong>Recent deals:</strong>
+                            <ul style={{ margin: '0.3rem 0 0', paddingLeft: '1.2rem' }}>
+                              {briefDeal.recentDeals.map((deal: string, i: number) => (
+                                <li key={i} style={{ marginBottom: '0.2rem', color: '#333' }}>{deal}</li>
+                              ))}
+                            </ul>
+                          </div>
+                        )}
+
+                        {/* Approach angle — new field: what to lead with */}
+                        {briefDeal.approachAngle && (
+                          <div style={{ margin: '0.5rem 0 0.25rem', padding: '0.6rem 0.875rem', background: '#f7f7f0', border: '1px solid #e0ddc0', borderRadius: '6px' }}>
+                            <span style={{ fontSize: '0.72rem', fontWeight: 700, color: '#7a6500', textTransform: 'uppercase', letterSpacing: '0.05em' }}>🎯 Approach angle</span>
+                            <p style={{ margin: '0.2rem 0 0', fontSize: '0.85rem', color: '#333', lineHeight: 1.55 }}>{briefDeal.approachAngle}</p>
+                          </div>
+                        )}
+
                         {briefDeal.recentSignals && (
-                          <p style={{ margin: '0', color: '#1a5e2e' }}>📌 <strong>Recent signal:</strong> {briefDeal.recentSignals}</p>
+                          <p style={{ margin: '0.4rem 0 0', color: '#1a5e2e' }}>📌 <strong>Recent signal:</strong> {briefDeal.recentSignals}</p>
                         )}
                       </div>
                     </div>
