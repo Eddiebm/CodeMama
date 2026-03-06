@@ -36,6 +36,27 @@ export async function POST(
       return NextResponse.json({ error: 'Email already sent' }, { status: 409 });
     }
 
+    // ── Duplicate OUTREACH guard (last line of defence) ───────────────────
+    // Even if the UI allowed generation, refuse to fire a second initial
+    // outreach email to the same contact. Follow-ups (NUDGE, ADVANCE) are exempt.
+    if (draft.category === 'OUTREACH') {
+      const previousSent = await db.draft.findFirst({
+        where: {
+          partnerId: params.id,
+          category:  'OUTREACH',
+          status:    'SENT',
+          NOT: { id: draftId }, // exclude the draft we're about to send
+        },
+        select: { id: true, sentAt: true },
+      });
+      if (previousSent) {
+        return NextResponse.json(
+          { error: `An outreach email was already sent to this contact${previousSent.sentAt ? ` on ${new Date(previousSent.sentAt).toLocaleDateString()}` : ''}. Sending again is blocked. Use follow-up tools instead.` },
+          { status: 409 },
+        );
+      }
+    }
+
     // Use edited content if provided by the user, otherwise fall back to stored draft
     const finalSubject = (editedSubject && editedSubject.trim()) ? editedSubject.trim() : (draft.subject || 'Introduction: COARE Holdings');
     const finalBody    = (editedBody    && editedBody.trim())    ? editedBody.trim()    : draft.body;

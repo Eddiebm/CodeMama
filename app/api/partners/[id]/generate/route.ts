@@ -15,7 +15,7 @@ export async function POST(
       include: {
         drafts: {
           where: { status: 'SENT' },
-          select: { subject: true, sentAt: true },
+          select: { subject: true, sentAt: true, category: true },
           orderBy: { sentAt: 'desc' },
         },
       },
@@ -23,6 +23,20 @@ export async function POST(
 
     if (!partner) {
       return NextResponse.json({ error: 'Partner not found' }, { status: 404 });
+    }
+
+    // ── Duplicate guard ─────────────────────────────────────────────────────
+    // Prevent generating a second initial outreach email for a contact who has
+    // already been emailed. Only follow-up routes (nudge/advance) are allowed
+    // after the first OUTREACH send.
+    const sentOutreach = partner.drafts.find(
+      d => d.sentAt && d.category === 'OUTREACH',
+    );
+    if (sentOutreach) {
+      return NextResponse.json(
+        { error: 'An outreach email has already been sent to this contact. Use the follow-up tools to send a nudge or reply instead.' },
+        { status: 409 },
+      );
     }
 
     // Build account context for the BD Control Bundle
