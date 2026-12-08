@@ -42,6 +42,9 @@ export default function Partners() {
   const [addError, setAddError]           = useState('');
   const [importing, setImporting]         = useState(false);
   const [importResult, setImportResult]   = useState<any>(null);
+  const [programs, setPrograms]           = useState<{ id: string; name: string }[]>([]);
+  const [importProgramId, setImportProgramId] = useState<string>('');
+  const [filterProgramId, setFilterProgramId] = useState<string>('');
   const [showAdd, setShowAdd]             = useState(false);
   const [bulkVerifying, setBulkVerifying] = useState(false);
   const [bulkResult, setBulkResult]       = useState<any>(null);
@@ -50,19 +53,20 @@ export default function Partners() {
   const fileRef = useRef<HTMLInputElement>(null);
 
   // ── Load (cache-first → instant render, then network refresh) ─────────────
-  async function loadPartners(forceRefresh = false) {
+  async function loadPartners(forceRefresh = false, pid = filterProgramId) {
     if (!forceRefresh) {
       const cached = readCache();
-      if (cached) {
+      if (cached && !pid) {
         setPartners(cached);
         setSkelLoading(false);
         return;
       }
     }
     try {
-      const data = await fetch('/api/partners').then(r => r.json());
+      const url = `/api/partners${pid ? `?programId=${pid}` : ''}`;
+      const data = await fetch(url).then(r => r.json());
       setPartners(Array.isArray(data) ? data : []);
-      writeCache(Array.isArray(data) ? data : []);
+      if (!pid) writeCache(Array.isArray(data) ? data : []);
     } catch (e) {
       console.error('Failed to load partners', e);
     } finally {
@@ -70,7 +74,22 @@ export default function Partners() {
     }
   }
 
-  useEffect(() => { loadPartners(); }, []);
+  useEffect(() => {
+    clearCache();
+    setSkelLoading(true);
+    loadPartners(true, filterProgramId);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [filterProgramId]);
+
+  useEffect(() => {
+    loadPartners();
+    fetch('/api/programs').then(r => r.json()).then(data => {
+      if (Array.isArray(data)) {
+        setPrograms(data);
+        if (data.length > 0) setImportProgramId(data[0].id);
+      }
+    });
+  }, []);
 
   // ── Add partner ────────────────────────────────────────────────────────────
   async function addPartner(e: React.FormEvent) {
@@ -100,6 +119,7 @@ export default function Partners() {
     setImporting(true); setImportResult(null);
     const form = new FormData();
     form.append('file', file);
+    if (importProgramId) form.append('programId', importProgramId);
     const res = await fetch('/api/partners/import', { method: 'POST', body: form });
     const result = await res.json();
     setImportResult(result);
@@ -192,6 +212,25 @@ export default function Partners() {
           </div>
           <div style={{ display: 'flex', gap: '0.6rem', alignItems: 'center', flexWrap: 'wrap' }}>
 
+            {programs.length > 0 && (
+              <select
+                value={filterProgramId}
+                onChange={e => setFilterProgramId(e.target.value)}
+                style={{ padding: '0.5rem 0.75rem', border: '1px solid #ddd', borderRadius: '8px', fontSize: '0.85rem', background: '#fff', color: '#444' }}
+              >
+                <option value="">All Programs</option>
+                {programs.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
+              </select>
+            )}
+            {programs.length > 0 && (
+              <select
+                value={importProgramId}
+                onChange={e => setImportProgramId(e.target.value)}
+                style={{ padding: '0.5rem 0.75rem', border: '1px solid #ddd', borderRadius: '8px', fontSize: '0.85rem', background: '#fff', color: '#777' }}
+              >
+                {programs.map(p => <option key={p.id} value={p.id}>Import → {p.name}</option>)}
+              </select>
+            )}
             <label style={{
               padding: '0.5rem 1rem', background: '#fff', border: '1px solid #ddd',
               borderRadius: '8px', cursor: importing ? 'not-allowed' : 'pointer',

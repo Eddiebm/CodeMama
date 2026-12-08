@@ -20,6 +20,7 @@ const NAV_GROUPS = [
       { href: '/deals',     icon: '🤝', label: 'Deals'         },
       { href: '/news',      icon: '📰', label: 'Intelligence'  },
       { href: '/drafts',    icon: '✉️',  label: 'Drafts'        },
+      { href: '/programs',  icon: '🗂️',  label: 'Programs'      },
     ],
   },
   {

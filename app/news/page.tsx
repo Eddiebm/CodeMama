@@ -4,17 +4,25 @@ import { useEffect, useState, useCallback } from 'react';
 
 interface NewsItem { title: string; link: string; pubDate: string; source: string; snippet: string; }
 
-type IndustryTopic = 'all' | 'partnerships' | 'mna' | 'clinical' | 'ovarian';
+type IndustryTopic = 'all' | 'cancer' | 'partnerships' | 'mna' | 'clinical' | 'ovarian' | 'ras';
 
 const TOPIC_LABELS: Record<IndustryTopic, string> = {
-  all: '🌐 All Oncology', partnerships: '🤝 Partnerships', mna: '💰 M&A', clinical: '🔬 Clinical', ovarian: '🎯 Ovarian Cancer',
+  all:          '🌐 All Oncology',
+  cancer:       '🎗️ Cancer General',
+  partnerships: '🤝 Partnerships',
+  mna:          '💰 M&A',
+  clinical:     '🔬 Clinical',
+  ovarian:      '🎯 Ovarian / HGSOC',
+  ras:          '🧬 RAS / Pan-RAS',
 };
 const TOPIC_DESCRIPTIONS: Record<IndustryTopic, string> = {
-  all: 'Broad solid tumor oncology: deals, data, and company moves',
+  all:          'Broad solid tumor oncology: deals, data, and company moves',
+  cancer:       'Cancer research breakthroughs, approvals, and treatment advances',
   partnerships: 'Licensing deals, co-development agreements, and collaborations',
-  mna: 'Acquisitions, mergers, and strategic transactions',
-  clinical: 'Trial readouts, approvals, and breakthrough designations',
-  ovarian: 'HGSOC, ovarian, and gynecologic oncology specifically',
+  mna:          'Acquisitions, mergers, and strategic transactions',
+  clinical:     'Trial readouts, approvals, and breakthrough designations',
+  ovarian:      'HGSOC, ovarian, and gynecologic oncology specifically',
+  ras:          'RAS, KRAS, and pan-RAS inhibitors — trials, deals, and science',
 };
 
 function timeAgo(isoDate: string): string {
@@ -144,14 +152,83 @@ function PartnerNewsPanel() {
   );
 }
 
-type Tab = 'industry' | 'partner' | 'search';
+interface Program { id: string; name: string; config: string; }
+
+function ProgramNewsPanel() {
+  const [programs, setPrograms]   = useState<Program[]>([]);
+  const [selected, setSelected]   = useState<string>('');
+  const [items, setItems]         = useState<NewsItem[]>([]);
+  const [loading, setLoading]     = useState(false);
+  const [error, setError]         = useState('');
+  const [loadingProgs, setLoadingProgs] = useState(true);
+
+  useEffect(() => {
+    fetch('/api/programs').then(r => r.json()).then((data: any[]) => {
+      const active = data.filter(p => p.active);
+      setPrograms(active);
+      if (active.length > 0) {
+        setSelected(active[0].id);
+        fetchForProgram(active[0]);
+      }
+    }).catch(console.error).finally(() => setLoadingProgs(false));
+  }, []);
+
+  async function fetchForProgram(prog: Program) {
+    let indication = '';
+    try { indication = JSON.parse(prog.config || '{}').indication || prog.name; } catch { indication = prog.name; }
+    setLoading(true); setError(''); setItems([]);
+    try {
+      const res = await fetch(`/api/news?type=indication&query=${encodeURIComponent(indication)}&max=12`);
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error);
+      setItems(data.items || []);
+    } catch (e: any) { setError(e.message); }
+    finally { setLoading(false); }
+  }
+
+  function handleSelect(id: string) {
+    const prog = programs.find(p => p.id === id);
+    if (!prog) return;
+    setSelected(id);
+    fetchForProgram(prog);
+  }
+
+  if (loadingProgs) return <p style={{ color: '#888', fontSize: '0.88rem' }}>Loading programs…</p>;
+  if (!programs.length) return <p style={{ color: '#888', fontSize: '0.88rem' }}>No active programs found.</p>;
+
+  const currentProg = programs.find(p => p.id === selected);
+  let indication = '';
+  if (currentProg) {
+    try { indication = JSON.parse(currentProg.config || '{}').indication || currentProg.name; } catch { indication = currentProg.name; }
+  }
+
+  return (
+    <div>
+      {programs.length > 1 && (
+        <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', marginBottom: '1.25rem' }}>
+          {programs.map(p => (
+            <button key={p.id} onClick={() => handleSelect(p.id)}
+              style={{ padding: '0.35rem 0.9rem', border: '1px solid #ccc', borderRadius: '20px', background: selected === p.id ? '#000' : '#fff', color: selected === p.id ? '#fff' : '#444', fontSize: '0.82rem', cursor: 'pointer', fontWeight: selected === p.id ? 600 : 400 }}
+            >
+              {p.name}
+            </button>
+          ))}
+        </div>
+      )}
+      {indication && <div style={{ fontSize: '0.8rem', color: '#888', marginBottom: '0.75rem', fontStyle: 'italic' }}>Showing news for: <strong>{indication}</strong></div>}
+      <NewsSection items={items} loading={loading} error={error} />
+    </div>
+  );
+}
+
+type Tab = 'industry' | 'programs' | 'partner' | 'search';
 
 export default function NewsPage() {
-  const [tab, setTab]           = useState<Tab>('industry');
-  const [topic, setTopic]       = useState<IndustryTopic>('all');
-  const [industryItems, setIndustryItems]   = useState<NewsItem[]>([]);
+  const [tab, setTab]                         = useState<Tab>('industry');
+  const [topic, setTopic]                     = useState<IndustryTopic>('all');
+  const [industryItems, setIndustryItems]     = useState<NewsItem[]>([]);
   const [industryLoading, setIndustryLoading] = useState(false);
-  const [industryError, setIndustryError]   = useState('');
+  const [industryError, setIndustryError]     = useState('');
 
   const loadIndustry = useCallback(async (t: IndustryTopic) => {
     setIndustryLoading(true); setIndustryError('');
@@ -183,7 +260,8 @@ export default function NewsPage() {
 
         <div style={{ display: 'flex', borderBottom: '1px solid #e5e5e5', marginBottom: '1.5rem', gap: '0.25rem' }}>
           <button style={tabStyle(tab === 'industry')} onClick={() => setTab('industry')}>Industry News</button>
-          <button style={tabStyle(tab === 'partner')}  onClick={() => setTab('partner')}>Partner Profile News</button>
+          <button style={tabStyle(tab === 'programs')} onClick={() => setTab('programs')}>By Program</button>
+          <button style={tabStyle(tab === 'partner')}  onClick={() => setTab('partner')}>Partner News</button>
           <button style={tabStyle(tab === 'search')}   onClick={() => setTab('search')}>Company Search</button>
         </div>
 
@@ -206,6 +284,15 @@ export default function NewsPage() {
               </button>
             </div>
             <NewsSection items={industryItems} loading={industryLoading} error={industryError} />
+          </div>
+        )}
+
+        {tab === 'programs' && (
+          <div>
+            <p style={{ fontSize: '0.85rem', color: '#666', marginBottom: '1rem' }}>
+              News tailored to each active program's indication. Adds automatically as you create new programs.
+            </p>
+            <ProgramNewsPanel />
           </div>
         )}
 

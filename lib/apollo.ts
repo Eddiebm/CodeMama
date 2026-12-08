@@ -53,7 +53,8 @@ export async function searchPeople(params: ApolloSearchParams): Promise<ApolloSe
   if (params.locations?.length)  body.person_locations           = params.locations;
   if (params.keywords)           body.q_keywords                 = params.keywords;
 
-  const res = await fetch(`${APOLLO_BASE}/mixed_people/search`, {
+  // Try paid endpoint first; fall back to free endpoint on 403
+  let res = await fetch(`${APOLLO_BASE}/mixed_people/search`, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
@@ -62,6 +63,19 @@ export async function searchPeople(params: ApolloSearchParams): Promise<ApolloSe
     },
     body: JSON.stringify(body),
   });
+
+  if (res.status === 403) {
+    // Free plan — fall back to people/search
+    res = await fetch(`${APOLLO_BASE}/people/search`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Cache-Control': 'no-cache',
+        'X-Api-Key': key,
+      },
+      body: JSON.stringify(body),
+    });
+  }
 
   if (!res.ok) {
     const err = await res.text();

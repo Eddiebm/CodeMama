@@ -1,11 +1,22 @@
 generator client {
-  provider        = "prisma-client-js"
-  previewFeatures = ["driverAdapters"]
+  provider = "prisma-client-js"
 }
 
 datasource db {
-  provider = "sqlite"
+  provider = "postgresql"
   url      = env("DATABASE_URL")
+}
+
+model Program {
+  id        String    @id @default(uuid())
+  name      String                        // "HGSOC / DCLK1 CAR-T"
+  slug      String    @unique             // "hgsoc", "ras" — used in URLs
+  active    Boolean   @default(true)
+  config    String                        // JSON: same shape as ProgramConfig in emailWriter.ts
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  partners  Partner[]
+  drafts    Draft[]
 }
 
 model Partner {
@@ -19,15 +30,25 @@ model Partner {
   contactName     String?
   contactEmail    String?
   contactTitle    String?
-  partnerType          String           @default("PHARMA")  // PHARMA | BIOTECH | INVESTOR | OTHER
+  partnerType          String           @default("PHARMA")
   messages             Message[]
   drafts               Draft[]
   emailValidation      EmailValidation?
   createdAt            DateTime         @default(now())
-  // Employment verification (via Proxycurl)
+  // Employment verification
   employmentCheckedAt  DateTime?
-  employmentStatus     String?          // CONFIRMED | MOVED | NOT_FOUND | ERROR
-  employmentNote       String?          // e.g. "Now at Novartis as SVP BD"
+  employmentStatus     String?
+  employmentNote       String?
+  // Outreach scheduling
+  firstSentAt          DateTime?
+  followUpDue          DateTime?
+  // Second contact
+  contact2Name         String?
+  contact2Email        String?
+  contact2Title        String?
+  // Program association
+  programId            String?
+  Program              Program?  @relation(fields: [programId], references: [id])
 }
 
 model Message {
@@ -40,23 +61,29 @@ model Message {
 }
 
 model Draft {
-  id         String    @id @default(uuid())
-  partnerId  String
-  region     String
-  category   String
-  subject    String?
-  body       String
-  status     String    @default("PENDING")
-  createdAt  DateTime  @default(now())
-  reviewedAt DateTime?
-  sentAt     DateTime?
-  Partner    Partner   @relation(fields: [partnerId], references: [id])
+  id             String    @id @default(uuid())
+  partnerId      String
+  region         String
+  category       String
+  subject        String?
+  body           String
+  status         String    @default("PENDING")
+  sequence       Int       @default(1)
+  recipientName  String?
+  recipientEmail String?
+  createdAt      DateTime  @default(now())
+  reviewedAt     DateTime?
+  sentAt         DateTime?
+  Partner        Partner   @relation(fields: [partnerId], references: [id])
+  // Program association
+  programId      String?
+  Program        Program?  @relation(fields: [programId], references: [id])
 }
 
 model EmailValidation {
   id        String   @id @default(uuid())
   partnerId String   @unique
-  status    String   // VALID, INVALID, NO_EMAIL
+  status    String
   reason    String?
   checkedAt DateTime @default(now())
   Partner   Partner  @relation(fields: [partnerId], references: [id])

@@ -1,8 +1,15 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { db } from '@/lib/db';
 
-export async function GET() {
+export async function GET(req: NextRequest) {
+  const { searchParams } = new URL(req.url);
+  const programId = searchParams.get('programId') ?? null;
+
+  const where: Record<string, unknown> = {};
+  if (programId) where.programId = programId;
+
   const partners = await db.partner.findMany({
+    where,
     orderBy: { createdAt: 'desc' },
     // Only fetch list-view fields — skip heavy text columns (notes, emailDraft, etc.)
     select: {

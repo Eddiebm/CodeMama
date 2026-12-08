@@ -97,10 +97,17 @@ export default function Home() {
   const [selectedDate, setSelectedDate] = useState<string>(todayStr());
   const [expanded, setExpanded]     = useState<string | null>(null);
   const [greeting, setGreeting]     = useState('Good morning');
+  const [pendingCount, setPendingCount] = useState<number | null>(null);
+  const [runningNow, setRunningNow] = useState(false);
+  const [runResult, setRunResult]   = useState<string>('');
 
   useEffect(() => {
     const h = new Date().getHours();
     setGreeting(h >= 18 || h < 5 ? 'Good evening' : h >= 12 ? 'Good afternoon' : 'Good morning');
+    // Load pending draft count
+    fetch('/api/drafts?status=PENDING').then(r => r.json()).then(data => {
+      if (Array.isArray(data)) setPendingCount(data.length);
+    }).catch(() => {});
   }, []);
 
   useEffect(() => {
@@ -148,9 +155,42 @@ export default function Home() {
       <div style={{ maxWidth: '900px', margin: '0 auto', padding: '2rem' }}>
 
         {/* ── Header ── */}
-        <div style={{ marginBottom: '2rem' }}>
-          <h1 style={{ margin: 0, fontSize: '1.6rem', color: '#000' }}>{greeting}, Eddie 👋</h1>
-          <p style={{ margin: '0.25rem 0 0', color: '#666', fontSize: '0.9rem' }}>{formatFullDate(todayStr())}</p>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '2rem', flexWrap: 'wrap', gap: '1rem' }}>
+          <div>
+            <h1 style={{ margin: 0, fontSize: '1.6rem', color: '#000' }}>{greeting}, Eddie 👋</h1>
+            <p style={{ margin: '0.25rem 0 0', color: '#666', fontSize: '0.9rem' }}>{formatFullDate(todayStr())}</p>
+          </div>
+          <div style={{ display: 'flex', gap: '0.6rem', alignItems: 'center', flexWrap: 'wrap' }}>
+            {pendingCount !== null && pendingCount > 0 && (
+              <Link href="/drafts" style={{ padding: '0.45rem 1rem', background: '#000', color: '#fff', borderRadius: '7px', textDecoration: 'none', fontWeight: 600, fontSize: '0.85rem' }}>
+                ✉️ {pendingCount} pending approval
+              </Link>
+            )}
+            <button
+              onClick={async () => {
+                setRunningNow(true); setRunResult('');
+                try {
+                  const res = await fetch('/api/automate', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'x-automation-secret': '' },
+                  });
+                  const data = await res.json();
+                  if (res.ok) {
+                    setRunResult(`✅ ${data.drafted} draft${data.drafted !== 1 ? 's' : ''} created`);
+                    setPendingCount(c => (c ?? 0) + data.drafted);
+                  } else {
+                    setRunResult(`⚠ ${data.error ?? 'Failed'}`);
+                  }
+                } catch (e: any) { setRunResult(`⚠ ${e.message}`); }
+                finally { setRunningNow(false); }
+              }}
+              disabled={runningNow}
+              style={{ padding: '0.45rem 1rem', background: '#fff', border: '1px solid #ddd', borderRadius: '7px', fontSize: '0.85rem', color: '#444', fontWeight: 600, cursor: runningNow ? 'wait' : 'pointer', opacity: runningNow ? 0.7 : 1 }}
+            >
+              {runningNow ? '⏳ Running…' : '▶ Run Now'}
+            </button>
+            {runResult && <span style={{ fontSize: '0.82rem', color: runResult.startsWith('✅') ? '#16a34a' : '#c00' }}>{runResult}</span>}
+          </div>
         </div>
 
         {/* ── Stats row ── */}
@@ -159,7 +199,7 @@ export default function Home() {
             {[
               { label: 'Total Partners',   value: daily.totalPartners },
               { label: 'Ready to Contact', value: daily.totalEligible },
-              { label: 'Emails Verified',  value: daily.stats?.email?.verified ?? 0 },
+              { label: 'Pending Approval', value: pendingCount ?? '…' },
               { label: 'Investors',        value: daily.stats?.byType?.INVESTOR ?? 0 },
             ].map(s => (
               <div key={s.label} style={{ background: '#fff', border: '1px solid #e5e5e5', borderRadius: '10px', padding: '1rem 1.25rem' }}>

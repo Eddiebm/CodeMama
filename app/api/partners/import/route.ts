@@ -24,6 +24,13 @@ export async function POST(req: NextRequest) {
     const formData = await req.formData();
     const file = formData.get('file') as File;
     if (!file) return NextResponse.json({ error: 'No file provided' }, { status: 400 });
+    const programId = formData.get('programId')?.toString() || null;
+
+    // Validate programId if provided
+    if (programId) {
+      const program = await db.program.findUnique({ where: { id: programId } });
+      if (!program) return NextResponse.json({ error: 'Program not found' }, { status: 404 });
+    }
 
     const buffer = Buffer.from(await file.arrayBuffer());
     const workbook = XLSX.read(buffer, { type: 'buffer' });
@@ -87,6 +94,7 @@ export async function POST(req: NextRequest) {
         contactName: contactName || null,
         contactEmail: contactEmail.toString().trim() || null,
         contactTitle: contactTitle.toString().trim() || null,
+        ...(programId ? { programId } : {}),
       });
     }
 

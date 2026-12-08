@@ -97,15 +97,25 @@ export async function fetchCompanyNews(companyName: string, maxItems = 6): Promi
 /**
  * Fetch industry-level news for solid tumor oncology partnerships and M&A.
  */
-export type IndustryTopic = 'partnerships' | 'mna' | 'clinical' | 'ovarian' | 'all';
+export type IndustryTopic = 'partnerships' | 'mna' | 'clinical' | 'ovarian' | 'ras' | 'cancer' | 'all';
 
 const INDUSTRY_QUERIES: Record<IndustryTopic, string> = {
   partnerships: 'solid tumor oncology licensing partnership deal pharma biotech 2025 OR 2026',
   mna:          'pharma biotech oncology acquisition merger deal solid tumor 2025 OR 2026',
   clinical:     'solid tumor clinical trial results breakthrough ovarian cancer endometrial cervical',
   ovarian:      'ovarian cancer HGSOC clinical trial partnership licensing deal 2025 OR 2026',
+  ras:          'RAS KRAS pan-RAS oncology inhibitor clinical trial partnership deal 2025 OR 2026',
+  cancer:       'cancer research breakthrough treatment therapy FDA approval 2025 OR 2026',
   all:          'solid tumor oncology pharma biotech partnership licensing deal clinical 2025 OR 2026',
 };
+
+/**
+ * Fetch news for a freeform indication string (used for dynamic program topics).
+ */
+export async function fetchIndicationNews(indication: string, maxItems = 10): Promise<NewsItem[]> {
+  const query = `${indication} cancer oncology clinical trial partnership deal treatment 2025 OR 2026`;
+  return fetchNews(query, maxItems);
+}
 
 export async function fetchIndustryNews(topic: IndustryTopic = 'all', maxItems = 12): Promise<NewsItem[]> {
   return fetchNews(INDUSTRY_QUERIES[topic], maxItems);

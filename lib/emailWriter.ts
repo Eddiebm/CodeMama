@@ -46,8 +46,13 @@ const DEFAULT_CONFIG: ProgramConfig = {
   investorMilestones: 'Key near-term value inflection points include advancing IND-enabling studies and first-in-human readouts.',
 };
 
-export async function loadProgramConfig(): Promise<ProgramConfig> {
+export async function loadProgramConfig(programId?: string | null): Promise<ProgramConfig> {
   try {
+    if (programId) {
+      const prog = await db.program.findUnique({ where: { id: programId } });
+      if (prog) return { ...DEFAULT_CONFIG, ...JSON.parse(prog.config) };
+    }
+    // Fallback: legacy single-program setting
     const row = await db.setting.findUnique({ where: { key: 'program_config' } });
     if (row) return { ...DEFAULT_CONFIG, ...JSON.parse(row.value) };
   } catch { /* fall through to default */ }
@@ -511,8 +516,9 @@ export async function generateOutreachEmail(
   partner: PartnerContext,
   researchContext: string,
   account: AccountContext = { previousOutreachCount: 0 },
+  programId?: string | null,
 ): Promise<EmailDraft> {
-  const cfg      = await loadProgramConfig();
+  const cfg      = await loadProgramConfig(programId);
   const region   = safeRegion(partner.region);
   const greeting = buildGreeting(partner, region);
 
@@ -534,8 +540,9 @@ export async function generateFollowUpEmail(
   daysSince: number,
   followUpNumber: number,
   account: AccountContext = { previousOutreachCount: 1 },
+  programId?: string | null,
 ): Promise<EmailDraft> {
-  const cfg      = await loadProgramConfig();
+  const cfg      = await loadProgramConfig(programId);
   const region   = safeRegion(partner.region);
   const greeting = buildGreeting(partner, region);
 
