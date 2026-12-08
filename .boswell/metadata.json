@@ -1,0 +1,34 @@
+{
+  "repo": "CodeMama",
+  "run_at": "2026-05-23 07:12",
+  "stack": [
+    "Anthropic",
+    "Email (SendGrid/Nodemailer)",
+    "Express",
+    "Next.js",
+    "Prisma",
+    "React",
+    "Vercel"
+  ],
+  "env_vars_found": [
+    "ANTHROPIC_API_KEY",
+    "APOLLO_API_KEY",
+    "APP_PASSWORD",
+    "AUTOMATION_BATCH_LIMIT",
+    "AUTOMATION_SECRET",
+    "DECK_PATH",
+    "FOLLOW_UP_DAYS",
+    "NODE_ENV",
+    "OWNER_EMAIL",
+    "PROXYCURL_API_KEY",
+    "REPORT_EMAIL",
+    "RESEND_API_KEY",
+    "SESSION_SECRET",
+    "TURSO_AUTH_TOKEN",
+    "TURSO_DATABASE_URL"
+  ],
+  "secret_warnings_count": 0,
+  "leak_findings": [],
+  "files_scanned": 76,
+  "cost_usd": 0.3031
+}
